@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparador de Tarifas Endesa - niba</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; }
+        .card { border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        .btn-upload { border: 1px solid #00ff95; color: #000; transition: all 0.3s; }
+        .btn-upload:hover { background-color: #e6fff5; }
+        .loader { border-top-color: #00ff95; animation: spinner 1.5s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-5xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Elige tu plan</h1>
+            <button id="btn-continue" class="bg-gray-200 text-white px-8 py-3 rounded-full cursor-not-allowed flex items-center gap-2">
+                Continuar <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <div class="card bg-white p-8 border border-gray-100">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-gradient-to-br from-green-300 to-blue-400 rounded-full blur-[2px]"></div>
+                    <div>
+                        <h2 class="text-xl font-semibold">¡Sube tu factura y niba te aconsejará el mejor plan!</h2>
+                        <p class="text-gray-500">niba calcula tu ahorro y te recomienda la mejor opción en tiempo récord</p>
+                    </div>
+                </div>
+                
+                <label class="btn-upload px-8 py-4 rounded-full font-bold cursor-pointer flex items-center gap-3">
+                    Sube tu factura <i class="fa-solid fa-upload"></i>
+                    <input type="file" id="factura-input" class="hidden" accept=".pdf,image/*">
+                </label>
+            </div>
+
+            <hr class="my-8 border-gray-100">
+
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <span class="text-gray-700 font-medium">Añade complementos a tu suministro</span>
+                    <button class="flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-100">
+                        <i class="fa-solid fa-fire text-gray-600"></i> Gas <span class="text-gray-400 text-lg">+</span>
+                    </button>
+                    <button class="flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-100">
+                        <i class="fa-solid fa-sun text-gray-600"></i> Solar <span class="text-gray-400 text-lg">+</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="text-gray-600 text-sm">Ver precios con impuestos</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-400 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-600"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultado-container" class="mt-10 hidden">
+            <div class="card bg-white p-8 border-2 border-green-400 animate-pulse" id="analizando">
+                <div class="flex items-center gap-4">
+                    <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-10 w-10"></div>
+                    <p class="text-lg font-medium text-gray-700">Analizando tu consumo actual...</p>
+                </div>
+            </div>
+
+            <div id="recomendacion" class="hidden">
+                <h3 class="text-2xl font-bold mb-4 text-gray-800">Nuestra recomendación para ti:</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="card bg-green-50 p-6 border border-green-200">
+                        <h4 id="tarifa-nombre" class="text-xl font-bold text-green-800 mb-2">Tarifa One Luz</h4>
+                        <p class="text-gray-600 mb-4">Basado en tu consumo, esta tarifa te permitiría ahorrar un <span class="font-bold text-green-600">15% mensual</span>.</p>
+                        <a id="tarifa-link" href="#" target="_blank" class="inline-block bg-green-500 text-white px-6 py-2 rounded-full font-bold hover:bg-green-600 transition">Ver detalles de la oferta</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('factura-input');
+        const resContainer = document.getElementById('resultado-container');
+        const analizando = document.getElementById('analizando');
+        const recomendacion = document.getElementById('recomendacion');
+        const btnContinue = document.getElementById('btn-continue');
+
+        // Base de datos de tarifas según los enlaces que pasaste
+        const tarifas = [
+            { nombre: "Tarifa One Luz", link: "https://www.papernest.es/endesa/tarifas/one-luz/" },
+            { nombre: "Tarifa Tempo 24h", link: "https://www.papernest.es/endesa/tarifas/tempo/24-horas/" },
+            { nombre: "Tarifa Happy", link: "https://www.papernest.es/endesa/tarifas/tarifa-happy/" },
+            { nombre: "Tarifa Única de Endesa", link: "https://www.papernest.es/endesa/tarifas/tarifa-unica/" },
+            { nombre: "Tarifa Conecta Luz", link: "https://www.papernest.es/endesa/tarifas/conecta-luz/" },
+            { nombre: "Tarifa Libre", link: "https://www.papernest.es/endesa/tarifas/tarifa-libre/" }
+        ];
+
+        input.addEventListener('change', function(e) {
+            if (this.files && this.files[0]) {
+                // Activar Interfaz
+                resContainer.classList.remove('hidden');
+                analizando.classList.remove('hidden');
+                recomendacion.classList.add('hidden');
+                
+                // Simular lectura de factura (OCR)
+                setTimeout(() => {
+                    analizando.classList.add('hidden');
+                    recomendacion.classList.remove('hidden');
+                    
+                    // Lógica aleatoria para el prototipo
+                    const sugerida = tarifas[Math.floor(Math.random() * tarifas.length)];
+                    
+                    document.getElementById('tarifa-nombre').innerText = sugerida.nombre;
+                    document.getElementById('tarifa-link').href = sugerida.link;
+                    
+                    // Activar botón continuar
+                    btnContinue.classList.remove('bg-gray-200', 'cursor-not-allowed');
+                    btnContinue.classList.add('bg-black', 'hover:bg-gray-800');
+                }, 2500);
+            }
+        });
+    </script>
+</body>
+</html>
